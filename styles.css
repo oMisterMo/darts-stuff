@@ -1021,13 +1021,18 @@ canvas {
         }
     }
 
+    /* 1-10, 11-20, then 25, Bull and Miss: 30 columns so both rows split evenly */
     #dart-keys {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+        grid-template-columns: repeat(30, minmax(0, 1fr));
         gap: 6px;
 
+        button {
+            grid-column: span 3;
+        }
+
         .wide {
-            grid-column: span 2;
+            grid-column: span 10;
         }
     }
 
