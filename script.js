@@ -355,7 +355,7 @@ function showPadEntry() {
 }
 
 // The pad takes input while a drill turn waits for an answer, and at any
-// time during a 301 or 501 game.
+// time during a 101, 301 or 501 game.
 function padReady() {
     return Boolean(game?.waiting || match);
 }
@@ -453,7 +453,7 @@ const resultsWins = document.getElementById('results-wins');
 // The game in progress, or null on the home and results screens.
 // `waiting` is true while the player can type an answer.
 let game = null;
-// The 301 or 501 game in progress, or null. Only one of game and match is set.
+// The 101, 301 or 501 game in progress, or null. Only one of game and match is set.
 let match = null;
 // Starts the last game again, for the Play again button
 let replay = null;
@@ -467,7 +467,7 @@ function showScreen(screen) {
 }
 
 // The game screen shows the board and tally for the drill, or the
-// scoreboard and undo button for 301 and 501.
+// scoreboard and undo button for 101, 301 and 501.
 function showGameScreen(isMatch) {
     boardArea.hidden = isMatch;
     tallyText.hidden = isMatch;
@@ -703,9 +703,9 @@ document.getElementById('quit').addEventListener('click', quitGame);
 document.getElementById('menu').addEventListener('click', quitGame);
 document.getElementById('again').addEventListener('click', () => replay());
 
-// ---- 301 and 501 on a real board ----
+// ---- 101, 301 and 501 on a real board ----
 
-// Each player starts on 301 or 501 and types the score of each visit (up
+// Each player starts on 101, 301 or 501 and types the score of each visit (up
 // to three darts) on the number pad. The first to reach exactly 0 wins.
 // With double out the last dart must be a double or the bull. A visit that
 // goes below 0, leaves 1 or, with double out, reaches 0 without a possible
@@ -865,8 +865,8 @@ function startMatch({ start, players, doubleOut, starter = 0, sides = null, fixt
     showMatch();
 }
 
-// Player names, set by clicking a name on the scoreboard. Shared by 301
-// and 501 and kept between games. A blank name means "Player N".
+// Player names, set by clicking a name on the scoreboard. Shared by 101,
+// 301 and 501 and kept between games. A blank name means "Player N".
 const NAMES_STORAGE_KEY = 'darts-player-names';
 
 function loadNames() {
@@ -874,8 +874,8 @@ function loadNames() {
     return Array.isArray(names) ? names.map(name => (typeof name === 'string' ? name : '')) : [];
 }
 
-// Games won by each player name, kept separately for 301 and 501, as
-// { 301: { name: wins }, 501: { name: wins } }. Only games with two or
+// Games won by each player name, kept separately for 101, 301 and 501, as
+// { 101: { name: wins }, 301: { name: wins }, 501: { name: wins } }. Only games with two or
 // more players count. Wins go by name, so they follow a player whichever
 // seat they're in. OK in the options dialog clears the tally for that
 // game, so it only counts games played back to back with Play again.

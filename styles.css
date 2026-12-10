@@ -179,7 +179,7 @@ main.screen h2 {
     list-style: none;
     line-height: 1.8;
 
-    /* 301 and 501: this game's 100+, 140+ and 180 under each player */
+    /* 101, 301 and 501: this game's 100+, 140+ and 180 under each player */
     .highs {
         margin: 0 0 12px;
         padding: 0;
@@ -190,7 +190,7 @@ main.screen h2 {
     }
 }
 
-/* 301 and 501: games won by each player, most first */
+/* 101, 301 and 501: games won by each player, most first */
 #results-wins {
     width: min(320px, 100%);
     margin: 0 auto 30px;
@@ -310,7 +310,7 @@ canvas {
     height: 100%;
 }
 
-/* 301 and 501: a card per player, taking the board's place */
+/* 101, 301 and 501: a card per player, taking the board's place */
 /* Team game: the two teams' names and players */
 #team-game {
     width: min(480px, calc(100% - 40px));
