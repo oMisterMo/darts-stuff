@@ -896,6 +896,28 @@ function recordWin(start, name) {
     saveWins(start, tally);
 }
 
+// The bands for counting big visits. They don't overlap: a 140 counts as
+// a 140+, not a 100+. Busts don't count.
+const HIGH_BANDS = [100, 140, 180];
+
+// A player's visits in each band, as [100+, 140+, 180]
+function highCounts(player) {
+    const counts = HIGH_BANDS.map(() => 0);
+    match.visits.forEach(({ player: p, score, bust }) => {
+        if (p !== player || bust) return;
+        const band = HIGH_BANDS.findLastIndex(min => score >= min);
+        if (band >= 0) counts[band]++;
+    });
+    return counts;
+}
+
+// The counts as a list, one band a line
+function highsList(counts) {
+    const list = element('ul', 'highs', '');
+    list.append(...HIGH_BANDS.map((min, band) => element('li', '', `${min === 180 ? '180' : `${min}+`}: ${counts[band]}`)));
+    return list;
+}
+
 function winsText(wins) {
     return wins === 1 ? '1 win' : `${wins} wins`;
 }
@@ -1091,7 +1113,9 @@ function showMatchResults(winner) {
     resultsList.replaceChildren(...stats.map((s, player) => {
         const left = s.remaining ? `, ${s.remaining} left` : '';
         const name = match.players === 1 ? '' : `${playerName(player)}: `;
-        return element('li', '', `${name}${average(s)} average, ${s.darts} darts${left}`);
+        const item = element('li', '', `${name}${average(s)} average, ${s.darts} darts${left}`);
+        item.append(highsList(highCounts(player)));
+        return item;
     }));
     resultsWins.hidden = match.players === 1;
     if (match.players > 1) {

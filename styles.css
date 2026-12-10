@@ -178,6 +178,16 @@ main.screen h2 {
     margin-bottom: 30px;
     list-style: none;
     line-height: 1.8;
+
+    /* 301 and 501: this game's 100+, 140+ and 180 under each player */
+    .highs {
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #555;
+    }
 }
 
 /* 301 and 501: games won by each player, most first */
