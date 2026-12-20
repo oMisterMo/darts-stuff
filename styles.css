@@ -830,11 +830,12 @@ canvas {
 
 /* Checkouts: the chart of the usual finish for each score */
 /* Back to the menu, in the top right */
-#chart {
+#chart,
+#learn {
     position: relative;
 }
 
-#chart-back {
+main.screen .back {
     position: absolute;
     top: 8px;
     right: 10px;
@@ -965,29 +966,8 @@ canvas {
         font-weight: bold;
     }
 
-    /* Entering what each dart hit */
     #throw {
         margin-bottom: 12px;
-
-        button {
-            padding: 8px 0;
-            border: none;
-            border-radius: 6px;
-            background-color: #E8E8E8;
-            color: #1A1A1A;
-            font: inherit;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        button:hover:not(:disabled) {
-            background-color: #D6D6D6;
-        }
-
-        button:disabled {
-            opacity: 0.4;
-            cursor: default;
-        }
     }
 
     .thrown {
@@ -1004,35 +984,6 @@ canvas {
         #throw-undo {
             margin-left: auto;
             padding: 6px 14px;
-        }
-    }
-
-    /* Inside #throw so the picked one beats #throw's button colours */
-    #throw .multipliers {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
-        margin-bottom: 6px;
-
-        button[aria-pressed="true"],
-        button[aria-pressed="true"]:hover {
-            background-color: #1A1A1A;
-            color: white;
-        }
-    }
-
-    /* 1-10, 11-20, then 25, Bull and Miss: 30 columns so both rows split evenly */
-    #dart-keys {
-        display: grid;
-        grid-template-columns: repeat(30, minmax(0, 1fr));
-        gap: 6px;
-
-        button {
-            grid-column: span 3;
-        }
-
-        .wide {
-            grid-column: span 10;
         }
     }
 
@@ -1127,6 +1078,177 @@ canvas {
     }
 }
 
+/* Entering what each dart hit, in the checkout dialog and on the Learn screen */
+.dart-pad {
+    button {
+        padding: 8px 0;
+        border: none;
+        border-radius: 6px;
+        background-color: #E8E8E8;
+        color: #1A1A1A;
+        font: inherit;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+        background-color: #D6D6D6;
+    }
+
+    button:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+    /* Nested so the picked one beats the button colours above */
+    .multipliers {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 6px;
+
+        button[aria-pressed="true"],
+        button[aria-pressed="true"]:hover {
+            background-color: #1A1A1A;
+            color: white;
+        }
+    }
+
+    /* 1-10, 11-20, then 25, Bull and Miss: 30 columns so both rows split evenly */
+    .dart-keys {
+        display: grid;
+        grid-template-columns: repeat(30, minmax(0, 1fr));
+        gap: 6px;
+
+        button {
+            grid-column: span 3;
+        }
+
+        .wide {
+            grid-column: span 10;
+        }
+    }
+}
+
+/* Learn: the checkout to hit at the top, the dart keypad at the bottom */
+#learn {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+
+    h1 {
+        margin: 6px 0 16px;
+    }
+
+    .done {
+        color: #00873E;
+    }
+
+    .bust {
+        color: #C8102E;
+    }
+}
+
+/* Picks the checkout to practise next */
+#learn-scores {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+
+    button {
+        padding: 8px 0;
+        border: none;
+        border-radius: 6px;
+        background-color: #F2F2F2;
+        color: #1A1A1A;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background-color: #E2E2E2;
+    }
+
+    button[aria-pressed="true"] {
+        background-color: #4CAF50;
+        color: white;
+    }
+}
+
+#learn-target {
+    margin: 24px 0 0;
+    font-size: 72px;
+    font-weight: bold;
+    line-height: 1;
+}
+
+#learn-status {
+    margin: 12px 0 0;
+    min-height: 1.2em;
+    font-weight: bold;
+}
+
+#learn-next {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+
+    button {
+        padding: 10px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    button:not(.primary) {
+        background-color: #E8E8E8;
+    }
+}
+
+/* Pushed to the bottom of the screen */
+#learn-pad {
+    margin-top: auto;
+    padding-top: 20px;
+
+    .thrown {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 18px;
+        text-align: left;
+    }
+
+    #learn-darts {
+        font-weight: bold;
+    }
+
+    #learn-undo {
+        margin-left: auto;
+        padding: 6px 14px;
+        border: none;
+        border-radius: 6px;
+        background-color: #E8E8E8;
+        color: #1A1A1A;
+        font-weight: bold;
+        cursor: pointer;
+
+        &:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+    }
+
+    #learn-display {
+        margin-bottom: 10px;
+    }
+}
+
 #number-pad {
     width: 100%;
     max-width: 480px;
@@ -1135,7 +1257,9 @@ canvas {
     box-sizing: border-box;
 }
 
-#pad-display {
+/* Learn's countdown uses the same big display and keys as the drill */
+#pad-display,
+#learn-display {
     height: clamp(56px, 10vw, 72px);
     margin-bottom: 10px;
     padding: 0 16px;
@@ -1149,7 +1273,8 @@ canvas {
 }
 
 #pad-display.invalid,
-#pad-display.wrong {
+#pad-display.wrong,
+#learn-display.wrong {
     color: #FF6B6B;
 }
 
@@ -1160,11 +1285,12 @@ canvas {
     font-size: clamp(18px, 5vw, 30px);
 }
 
-#pad-display.right {
+#pad-display.right,
+#learn-display.right {
     background-color: #00873E;
 }
 
-#pad-keys {
+.pad-keys {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
@@ -1192,16 +1318,16 @@ canvas {
         background-color: #C4C4C4;
     }
 
-    #pad-enter {
+    .pad-enter {
         background-color: #4CAF50;
         color: white;
     }
 
-    #pad-enter:hover {
+    .pad-enter:hover {
         background-color: #45a049;
     }
 
-    #pad-enter.pressed {
+    .pad-enter.pressed {
         background-color: #3D8B40;
     }
 

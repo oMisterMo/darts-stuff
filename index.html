@@ -73,6 +73,31 @@
         </form>
     </dialog>
 
+    <dialog id="checkouts" class="options">
+        <form method="dialog">
+            <h2>Checkouts</h2>
+            <p>Look up a finish, or practise a range of them.</p>
+            <div class="modes">
+                <button type="button" id="table-button">Table</button>
+                <button type="button" id="learn-button">Learn</button>
+            </div>
+            <div class="actions">
+                <button value="cancel" formnovalidate>Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="learn-ranges" class="options">
+        <form method="dialog">
+            <h2>Learn</h2>
+            <p>Pick the checkouts to practise.</p>
+            <div id="ranges" class="modes"></div>
+            <div class="actions">
+                <button value="cancel" formnovalidate>Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog id="match-options" class="options">
         <form method="dialog">
             <h2 id="match-title">501</h2>
@@ -137,7 +162,7 @@
 
         <div id="number-pad">
             <div id="pad-display" aria-live="polite"></div>
-            <div id="pad-keys">
+            <div id="pad-keys" class="pad-keys">
                 <button data-digit="1">1</button>
                 <button data-digit="2">2</button>
                 <button data-digit="3">3</button>
@@ -149,13 +174,13 @@
                 <button data-digit="9">9</button>
                 <button id="pad-delete" aria-label="Delete">⌫</button>
                 <button data-digit="0">0</button>
-                <button id="pad-enter">Enter</button>
+                <button id="pad-enter" class="pad-enter">Enter</button>
             </div>
         </div>
     </div>
 
     <main id="chart" class="screen" hidden>
-        <button id="chart-back" aria-label="Back to menu">✕</button>
+        <button id="chart-back" class="back" aria-label="Back to menu">✕</button>
         <h1>Checkouts</h1>
         <p>The usual double-out finish for every score from 170 down.</p>
         <div class="chart-search-bar">
@@ -166,12 +191,46 @@
         <p id="chart-empty" hidden>No checkouts match.</p>
     </main>
 
+    <main id="learn" class="screen" hidden>
+        <button id="learn-back" class="back" aria-label="Back to menu">✕</button>
+        <h1 id="learn-title">41–50</h1>
+        <div id="learn-scores" role="group" aria-label="Checkout to practise"></div>
+        <p id="learn-target"></p>
+        <p id="learn-status"></p>
+        <div id="learn-next" hidden>
+            <button type="button" id="learn-again">Again</button>
+            <button type="button" id="learn-next-score" class="primary">Next</button>
+        </div>
+        <section id="learn-pad" aria-label="Your darts">
+            <div class="thrown">
+                <span>Your darts:</span>
+                <span id="learn-darts"></span>
+                <button type="button" id="learn-undo">Undo</button>
+            </div>
+            <div id="learn-display" aria-live="polite"></div>
+            <div id="learn-keys" class="pad-keys">
+                <button data-digit="1">1</button>
+                <button data-digit="2">2</button>
+                <button data-digit="3">3</button>
+                <button data-digit="4">4</button>
+                <button data-digit="5">5</button>
+                <button data-digit="6">6</button>
+                <button data-digit="7">7</button>
+                <button data-digit="8">8</button>
+                <button data-digit="9">9</button>
+                <button id="learn-delete" aria-label="Delete">⌫</button>
+                <button data-digit="0">0</button>
+                <button id="learn-enter" class="pad-enter">Enter</button>
+            </div>
+        </section>
+    </main>
+
     <dialog id="routes" class="options">
         <form method="dialog">
             <button value="close" class="close" aria-label="Close">✕</button>
             <h2 id="routes-title">121</h2>
             <p id="routes-usual"></p>
-            <section id="throw" aria-label="Your darts">
+            <section id="throw" class="dart-pad" aria-label="Your darts">
                 <div class="thrown">
                     <span>Your darts:</span>
                     <span id="thrown-darts"></span>
@@ -182,7 +241,7 @@
                     <button type="button" data-multiplier="2" aria-pressed="false">Double</button>
                     <button type="button" data-multiplier="3" aria-pressed="false">Treble</button>
                 </div>
-                <div id="dart-keys"></div>
+                <div class="dart-keys"></div>
             </section>
             <p id="throw-status"></p>
             <label class="similar"><input type="checkbox" id="hide-similar" checked> Hide similar routes</label>

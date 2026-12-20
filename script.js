@@ -435,6 +435,7 @@ const homeScreen = document.getElementById('home');
 const gameScreen = document.getElementById('game');
 const resultsScreen = document.getElementById('results');
 const chartScreen = document.getElementById('chart');
+const learnScreen = document.getElementById('learn');
 const fixturesScreen = document.getElementById('fixtures');
 const optionsDialog = document.getElementById('options');
 const optionsForm = optionsDialog.querySelector('form');
@@ -463,7 +464,7 @@ let animationFrame = 0;
 let chosenDarts = 1;
 
 function showScreen(screen) {
-    [homeScreen, gameScreen, resultsScreen, chartScreen, fixturesScreen].forEach(s => { s.hidden = s !== screen; });
+    [homeScreen, gameScreen, resultsScreen, chartScreen, learnScreen, fixturesScreen].forEach(s => { s.hidden = s !== screen; });
 }
 
 // The game screen shows the board and tally for the drill, or the
@@ -1778,11 +1779,23 @@ chartSearch.addEventListener('input', () => {
     filterChart();
 });
 
-document.getElementById('checkouts-button').addEventListener('click', () => {
+// Checkouts opens a dialog to pick the Table (the chart) or Learn, which
+// opens another to pick the range of checkouts to practise
+const checkoutsDialog = document.getElementById('checkouts');
+const rangesDialog = document.getElementById('learn-ranges');
+document.getElementById('checkouts-button').addEventListener('click', () => checkoutsDialog.showModal());
+
+document.getElementById('table-button').addEventListener('click', () => {
+    checkoutsDialog.close();
     chartSearch.value = '';
     filterChart();
     showScreen(chartScreen);
     window.scrollTo(0, 0);
+});
+
+document.getElementById('learn-button').addEventListener('click', () => {
+    checkoutsDialog.close();
+    rangesDialog.showModal();
 });
 // Every double-out route for `score` in exactly `darts` darts, as lists of
 // labels. The darts before the double are in LABELLED_DARTS order (highest
@@ -1815,12 +1828,9 @@ const hideSimilar = document.getElementById('hide-similar');
 hideSimilar.addEventListener('change', () => {
     routesList.classList.toggle('first-only', hideSimilar.checked);
 });
-const dartKeys = document.getElementById('dart-keys');
-const multiplierButtons = [...document.querySelectorAll('#throw [data-multiplier]')];
 
 // The dialog's score and the darts thrown at it so far, as labels
 const attempt = { score: 0, thrown: [] };
-let multiplier = 1;
 
 const DART_VALUES = new Map(LABELLED_DARTS);
 
@@ -1856,22 +1866,22 @@ function inRouteOrder(route) {
 function showRoutes(score) {
     attempt.score = score;
     attempt.thrown = [];
-    setMultiplier(1);
+    throwPad.reset();
     showAttempt();
     routesDialog.showModal();
 }
 
-// The darts entered so far: their total, what's left and how many darts
-// remain, and whether they checked out or went bust (double out)
-function attemptState() {
-    const total = attempt.thrown.reduce((sum, label) => sum + (DART_VALUES.get(label) ?? 0), 0);
-    const left = attempt.score - total;
-    const last = attempt.thrown.at(-1);
+// The darts entered so far at `score`: their total, what's left and how
+// many darts remain, and whether they checked out or went bust (double out)
+function attemptState({ score, thrown }) {
+    const total = thrown.reduce((sum, label) => sum + (DART_VALUES.get(label) ?? 0), 0);
+    const left = score - total;
+    const last = thrown.at(-1);
     const onDouble = FINISHING_DOUBLES.some(([label]) => label === last);
     return {
         total,
         left,
-        darts: 3 - attempt.thrown.length,
+        darts: 3 - thrown.length,
         checkedOut: left === 0 && onDouble,
         bust: left < 0 || left === 1 || (left === 0 && !onDouble)
     };
@@ -1879,13 +1889,13 @@ function attemptState() {
 
 // Shows the darts thrown and the checkouts still open with the darts left
 function showAttempt() {
-    const { total, left, darts, checkedOut, bust } = attemptState();
+    const { total, left, darts, checkedOut, bust } = attemptState(attempt);
     const thrown = attempt.thrown.length;
     routesTitle.textContent = thrown && !bust ? `${attempt.score} → ${left} left` : attempt.score;
     thrownText.textContent = thrown ? attempt.thrown.join(' ') : '–';
     throwUndo.disabled = !thrown;
     const finished = checkedOut || bust || darts === 0;
-    dartKeys.querySelectorAll('button').forEach(button => { button.disabled = finished; });
+    throwPad.setDisabled(finished);
 
     const usual = left >= 2 ? DOUBLE_OUT_CHECKOUTS[left] : null;
     routesUsual.textContent = usual ? `Chart for ${left}: ${usual.join(' ')}` : '';
@@ -1935,23 +1945,52 @@ function showRouteList(score, maxDarts, usual) {
     routesList.scrollTop = 0;
 }
 
-function setMultiplier(value) {
-    multiplier = value;
+// Sets up a .dart-pad section: a Single, Double or Treble toggle, and keys
+// for 1 to 20, which take the multiplier picked above them, and 25, Bull and
+// Miss, which are the same whatever is picked. Each key calls onDart with
+// the dart's label, and the toggle goes back to Single, as most darts are.
+const DART_PREFIXES = { 1: '', 2: 'D', 3: 'T' };
+
+function dartPad(section, onDart) {
+    const multiplierButtons = [...section.querySelectorAll('[data-multiplier]')];
+    const keys = section.querySelector('.dart-keys');
+    let multiplier = 1;
+
+    function setMultiplier(value) {
+        multiplier = value;
+        multiplierButtons.forEach(button => {
+            button.setAttribute('aria-pressed', String(Number(button.dataset.multiplier) === value));
+        });
+    }
     multiplierButtons.forEach(button => {
-        button.setAttribute('aria-pressed', String(Number(button.dataset.multiplier) === value));
+        button.addEventListener('click', () => setMultiplier(Number(button.dataset.multiplier)));
     });
+
+    const key = (text, className, label) => {
+        const button = element('button', className, text);
+        button.type = 'button';
+        button.addEventListener('click', () => {
+            const dart = label();
+            setMultiplier(1);
+            onDart(dart);
+        });
+        return button;
+    };
+    keys.append(
+        ...Array.from({ length: 20 }, (_, i) => key(i + 1, '', () => `${DART_PREFIXES[multiplier]}${i + 1}`)),
+        ...['25', 'Bull', 'Miss'].map(label => key(label, 'wide', () => label))
+    );
+
+    return {
+        reset: () => setMultiplier(1),
+        setDisabled: disabled => keys.querySelectorAll('button').forEach(button => { button.disabled = disabled; })
+    };
 }
 
-multiplierButtons.forEach(button => {
-    button.addEventListener('click', () => setMultiplier(Number(button.dataset.multiplier)));
-});
-
-function throwDart(label) {
+const throwPad = dartPad(document.getElementById('throw'), label => {
     attempt.thrown.push(label);
-    // Back to single after each dart, as most darts are
-    setMultiplier(1);
     showAttempt();
-}
+});
 
 // Takes the route list's place once the attempt is finished, with a button
 // for another go at the same score
@@ -1961,30 +2000,12 @@ function showFinished() {
     again.id = 'throw-again';
     again.addEventListener('click', () => {
         attempt.thrown = [];
-        setMultiplier(1);
+        throwPad.reset();
         showAttempt();
     });
     routesList.replaceChildren(again);
     routesList.scrollTop = 0;
 }
-
-// 1 to 20 take the Single, Double or Treble picked above them. 25, Bull and
-// Miss are the same whatever is picked.
-const DART_PREFIXES = { 1: '', 2: 'D', 3: 'T' };
-dartKeys.append(
-    ...Array.from({ length: 20 }, (_, i) => {
-        const button = element('button', '', i + 1);
-        button.type = 'button';
-        button.addEventListener('click', () => throwDart(`${DART_PREFIXES[multiplier]}${i + 1}`));
-        return button;
-    }),
-    ...['25', 'Bull', 'Miss'].map(label => {
-        const button = element('button', 'wide', label);
-        button.type = 'button';
-        button.addEventListener('click', () => throwDart(label));
-        return button;
-    })
-);
 
 throwUndo.addEventListener('click', () => {
     attempt.thrown.pop();
@@ -1992,6 +2013,157 @@ throwUndo.addEventListener('click', () => {
 });
 
 document.getElementById('chart-back').addEventListener('click', () => showScreen(homeScreen));
+
+// ---- Learn checkouts ----
+
+// The ranges offered under Learn, lowest and highest score of each
+const LEARN_RANGES = [[41, 50]];
+
+const learnTitle = document.getElementById('learn-title');
+const learnScores = document.getElementById('learn-scores');
+const learnTarget = document.getElementById('learn-target');
+const learnDisplay = document.getElementById('learn-display');
+const learnStatus = document.getElementById('learn-status');
+const learnNext = document.getElementById('learn-next');
+const learnDarts = document.getElementById('learn-darts');
+const learnUndo = document.getElementById('learn-undo');
+
+const learnKeys = document.getElementById('learn-keys');
+
+// The checkout being practised, what each dart thrown at it scored, the
+// scores in the range picked and the number being typed
+const practice = { score: 0, thrown: [], scores: [], entry: '' };
+
+document.getElementById('ranges').append(...LEARN_RANGES.map(([low, high]) => {
+    const button = element('button', '', `${low}–${high}`);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+        rangesDialog.close();
+        startLearning(low, high);
+    });
+    return button;
+}));
+
+// Opens the Learn screen on the range's first checkout, with a button
+// for each score in it to pick the next one
+function startLearning(low, high) {
+    practice.scores = Array.from({ length: high - low + 1 }, (_, i) => low + i);
+    learnTitle.textContent = `${low}–${high}`;
+    learnScores.replaceChildren(...practice.scores.map(score => {
+        const button = element('button', '', score);
+        button.type = 'button';
+        button.addEventListener('click', () => practise(score));
+        return button;
+    }));
+    practise(low);
+    showScreen(learnScreen);
+    window.scrollTo(0, 0);
+}
+
+// The next score in the range, back to the first after the last
+function nextScore() {
+    const { scores } = practice;
+    return scores[(scores.indexOf(practice.score) + 1) % scores.length];
+}
+
+function practise(score) {
+    practice.score = score;
+    practice.thrown = [];
+    practice.entry = '';
+    learnScores.querySelectorAll('button').forEach(button => {
+        button.setAttribute('aria-pressed', String(Number(button.textContent) === score));
+    });
+    showPractice();
+}
+
+// What's left after the darts entered, and whether they checked out,
+// finishing on a score a double can make, or went bust
+function practiceState() {
+    const left = practice.score - practice.thrown.reduce((sum, score) => sum + score, 0);
+    const onDouble = DOUBLE_SCORES.includes(practice.thrown.at(-1));
+    return {
+        left,
+        darts: 3 - practice.thrown.length,
+        checkedOut: left === 0 && onDouble,
+        bust: left < 0 || left === 1 || (left === 0 && !onDouble)
+    };
+}
+
+// The big number at the top counts down from the checkout as each dart's
+// score is entered, and the pad's display shows the score being typed. Once
+// the checkout is hit, bust or out of darts, it says so, with buttons for
+// another go or the next.
+function showPractice() {
+    const { left, darts, checkedOut, bust } = practiceState();
+    const thrown = practice.thrown.length;
+    const { entry } = practice;
+    learnTarget.textContent = left;
+    learnTarget.className = checkedOut ? 'done' : bust ? 'bust' : '';
+    learnDisplay.textContent = entry;
+    learnDisplay.className = entry && !DART_SCORES.includes(Number(entry)) ? 'invalid' : '';
+    learnDarts.textContent = thrown ? practice.thrown.join(' ') : '–';
+    learnUndo.disabled = !thrown;
+
+    const finished = checkedOut || bust || darts === 0;
+    learnKeys.hidden = finished;
+    learnDisplay.hidden = finished;
+    learnNext.hidden = !finished;
+    if (checkedOut) learnStatus.textContent = 'Checked out!';
+    else if (bust) learnStatus.textContent = `Bust, back to ${practice.score}`;
+    else if (darts === 0) learnStatus.textContent = `No darts left, ${left} to go`;
+    else learnStatus.textContent = '';
+    learnStatus.className = checkedOut ? 'done' : bust ? 'bust' : '';
+}
+
+// Each entry is one dart's score, so at most two digits
+function learnReady() {
+    const { checkedOut, bust, darts } = practiceState();
+    return !learnScreen.hidden && !checkedOut && !bust && darts > 0;
+}
+
+function learnDigit(digit) {
+    if (!learnReady() || practice.entry.length >= 2) return;
+    practice.entry = practice.entry === '0' ? digit : practice.entry + digit;
+    showPractice();
+}
+
+function learnDelete() {
+    if (!learnReady()) return;
+    practice.entry = practice.entry.slice(0, -1);
+    showPractice();
+}
+
+function learnEnter() {
+    const score = Number(practice.entry);
+    if (!learnReady() || practice.entry === '' || !DART_SCORES.includes(score)) return;
+    practice.thrown.push(score);
+    practice.entry = '';
+    showPractice();
+}
+
+learnKeys.querySelectorAll('[data-digit]').forEach(button => {
+    onPress(button, () => learnDigit(button.dataset.digit));
+});
+onPress(document.getElementById('learn-delete'), learnDelete);
+onPress(document.getElementById('learn-enter'), learnEnter);
+
+document.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || learnScreen.hidden) return;
+    if (/^[0-9]$/.test(event.key)) learnDigit(event.key);
+    else if (event.key === 'Backspace') learnDelete();
+    else if (event.key === 'Enter') learnEnter();
+    else return;
+    event.preventDefault();
+});
+
+learnUndo.addEventListener('click', () => {
+    practice.thrown.pop();
+    practice.entry = '';
+    showPractice();
+});
+document.getElementById('learn-again').addEventListener('click', () => practise(practice.score));
+document.getElementById('learn-next-score').addEventListener('click', () => practise(nextScore()));
+document.getElementById('learn-back').addEventListener('click', () => showScreen(homeScreen));
 
 // Matches the canvas to the size it is shown at, so it fills the full width
 // and stays sharp on high-DPI screens. Drawing and scoreAt both work in CSS
