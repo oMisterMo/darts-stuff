@@ -785,40 +785,19 @@ const LABELLED_DARTS = [
     ...SEGMENT_NUMBERS.flatMap(n => [[`T${n}`, n * 3], [`D${n}`, n * 2], [`${n}`, n]]),
     ['Bull', 50], ['25', 25]
 ].sort((a, b) => b[1] - a[1]);
-// The last dart of a single-out finish, the plainest bed first: 18, not D9 or T6
+// How plain a bed is: singles first, then doubles, then trebles
 const bedRank = ([label]) => ({ D: 1, T: 2 })[label[0]] ?? 0;
-const FINISHING_DARTS = [...LABELLED_DARTS].sort((a, b) => bedRank(a) - bedRank(b));
 
-// Exactly `darts` darts that score `score`, the highest first, or null
-function finishIn(score, darts) {
-    if (darts === 1) {
-        const last = FINISHING_DARTS.find(([, value]) => value === score);
-        return last ? [last[0]] : null;
-    }
-    for (const [label, value] of LABELLED_DARTS) {
-        const rest = value < score && finishIn(score - value, darts - 1);
-        if (rest) return [label, ...rest];
-    }
-    return null;
-}
-
-// The darts to finish on `remaining` in as few as possible, or null if it
-// can't be done in a visit
+// The chart's darts to finish on `remaining`, or null if it can't be done
+// in a visit. Every game is double out.
 function checkout(remaining) {
-    if (match.doubleOut) return DOUBLE_OUT_CHECKOUTS[remaining] ?? null;
-    if (!VISIT_SCORES.has(remaining)) return null;
-    for (let darts = 1; darts <= 3; darts++) {
-        const route = finishIn(remaining, darts);
-        if (route) return route;
-    }
-    return null;
+    return DOUBLE_OUT_CHECKOUTS[remaining] ?? null;
 }
 
 function readMatchOptions() {
     const { elements } = matchForm;
     return {
-        players: Number([...elements.players].find(radio => radio.checked).value),
-        doubleOut: elements.doubleOut.checked
+        players: Number([...elements.players].find(radio => radio.checked).value)
     };
 }
 
@@ -830,7 +809,6 @@ function showMatchOptions(options) {
     const radio = radios.find(r => Number(r.value) === options.players)
         ?? radios.find(r => Number(r.value) === defaultMatchOptions.players);
     radio.checked = true;
-    elements.doubleOut.checked = Boolean(options.doubleOut);
 }
 
 document.querySelectorAll('[data-start]').forEach(button => {
@@ -855,11 +833,11 @@ matchForm.addEventListener('submit', event => {
 // next player, as players take turns to start legs.
 // In a team game each "player" is a side: `sides` holds the names throwing
 // for each, in turn, `fixture` the index of the match in teamGame.fixtures.
-function startMatch({ start, players, doubleOut, starter = 0, sides = null, fixture = null }) {
-    replay = () => startMatch({ start, players, doubleOut, starter: (starter + 1) % players });
+function startMatch({ start, players, starter = 0, sides = null, fixture = null }) {
+    replay = () => startMatch({ start, players, starter: (starter + 1) % players });
     game = null;
     // Everything else is worked out from the visits, so undo just drops the last one
-    match = { start, players, doubleOut, starter, sides, fixture, visits: [] };
+    match = { start, players, starter, sides, fixture, visits: [] };
     padEntry = '';
     setPadEnabled(true);
     showGameScreen(true);
@@ -1000,7 +978,6 @@ function average({ scored, darts }) {
 function isBust(score, remaining) {
     const left = remaining - score;
     if (left < 0) return true;
-    if (!match.doubleOut) return false;
     return left === 1 || (left === 0 && !DOUBLE_FINISHES.has(score));
 }
 
@@ -1072,17 +1049,14 @@ function showMatch() {
             summary.append(element('div', 'wins', winsText(loadWins(match.start)[playerName(player)] ?? 0)));
         }
         // On a finish, the usual checkout runs down the left of the card.
-        // With double out, clicking it opens the checkout dialog for the
-        // score, which works out double-out routes.
+        // Clicking it opens the checkout dialog for the score.
         const route = checkout(stats.remaining);
         if (route) {
             const darts = route.map(dart => element('span', '', dart));
-            const list = element(match.doubleOut ? 'button' : 'div', 'checkout', '');
+            const list = element('button', 'checkout', '');
             list.setAttribute('aria-label', `Checkout ${route.join(' ')}`);
-            if (match.doubleOut) {
-                list.title = 'Show every checkout';
-                list.addEventListener('click', () => showRoutes(stats.remaining));
-            }
+            list.title = 'Show every checkout';
+            list.addEventListener('click', () => showRoutes(stats.remaining));
             list.append(...darts);
             card.append(list);
         }
@@ -1461,7 +1435,7 @@ function teamScore() {
 function playFixture(index) {
     const fixture = teamGame.fixtures[index];
     // The teams take turns to throw first
-    startMatch({ start: fixture.start, players: 2, doubleOut: true, starter: index % 2, sides: fixture.sides, fixture: index });
+    startMatch({ start: fixture.start, players: 2, starter: index % 2, sides: fixture.sides, fixture: index });
 }
 
 function finishFixture(index, winner, left) {
